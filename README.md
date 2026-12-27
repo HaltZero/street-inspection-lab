@@ -1,27 +1,39 @@
 # Smart Road Guardian · 智环卫士
 
-If the inspection van never reached a street, can I record a zero?
+Smart Road Guardian connects a wheeled inspection prototype, a cloud dispatch dashboard, and a mobile app for field crews. The prototype detects litter on the road and marks its location on a shared map.
 
-I used two fictional streets to see how much that choice matters. On Cedar, the crew found 4 issues on the first visit and 2 on the second. They missed the other two visits. That puts Cedar at **3 issues per completed visit**, above Elm’s 2. Fill the two gaps with zeros and Cedar’s average drops to **1.5**, below Elm.
+智环卫士用于道路垃圾巡检。轮式样机识别路面垃圾并记录位置，调度员在地图上查看事件，参考车辆状态和距离选择车辆派工。现场人员通过手机接单，处理后提交说明和照片，管理端同步显示回执。
 
-I led a five-person team on Smart Road Guardian. I coordinated integration testing across the vehicle’s vision system, the management portal, and the app field crews use to close work orders. This separate Python example uses synthetic data throughout.
+<p align="center">
+  <img src="assets/prototype.jpg" width="320" alt="Smart Road Guardian prototype with a raised camera assembly, metal chassis and red wheels"><br>
+  <em>Smart Road Guardian wheeled prototype for road litter inspection.</em>
+</p>
 
-巡检车没来，能给这条街记零吗？我把巡检覆盖率放在平均值旁边，就是想让人一眼看出，Cedar 只巡了两次，Elm 却巡满了四次。把两次漏巡都填成零，两条街的排名就反过来了。
+## From detection to completion
 
-## What a missing count means
+1. **Inspection.** The prototype processes camera images on board and attaches a location to each litter report.
+2. **Dispatch.** The dashboard shows reports and tasks on a map. It recommends a vehicle based on its current status and distance from the report. The dispatcher assigns the work order.
+3. **Field work.** A crew member accepts the order on a phone, handles the task, and sends back notes and site photos. The dispatcher can review the update in the dashboard.
 
-Each street has four scheduled visits of equal length. A `0` means the crew inspected the street and found no issues. `None` means the visit was missed. For this example, I let each unknown count range from 0 to 6.
+**Role** · Project lead. Coordinated project planning, task assignments, and team communication.
+
+## Technical example
+
+<details>
+<summary>Inspection coverage and street rankings with synthetic data</summary>
+
+This independent [Python example](inspection.py) uses two fictional streets. It contains no field records or private system code.
+
+Each street has four scheduled visits of equal length. A zero means the inspection took place and found no issues. `None` marks a missed visit. Each missing count can be an integer from 0 to 6.
 
 | Street | Counts in visit order | Visits completed | Observed mean | Possible mean over all four visits |
 | --- | --- | ---: | ---: | ---: |
 | Cedar | `(4, 2, None, None)` | 2/4 | 3.00 | 1.50–4.50 |
 | Elm | `(2, 1, 3, 2)` | 4/4 | 2.00 | 2.00–2.00 |
 
-Cedar’s two visits account for 6 issues. The missing visits could add anywhere from 0 to 12, so the four-visit mean ranges from `6 / 4` to `18 / 4`. If the crew had actually recorded `(4, 2, 0, 0)`, coverage would be 4/4 and the mean would be exactly 1.50.
+Cedar’s two completed visits average 3 issues, compared with Elm’s 2. Replacing both missing counts with zeros lowers Cedar’s mean to 1.5 and reverses the ranking. Two actual zero counts would give Cedar full coverage and a fixed mean of 1.5.
 
-## When does the ranking change?
-
-[The comparison in Python](inspection.py) tries all 7 × 7 = 49 ordered pairs of counts for the two gaps. Elm’s four visits total 8 issues, so Cedar needs exactly 2 more to tie.
+The two missing visits allow 7 × 7 = 49 ordered pairs. Cedar has 6 recorded issues and Elm has 8, so a total of 2 more would put them level.
 
 | Cedar’s mean relative to Elm’s | Counts in the two gaps | Combinations |
 | --- | --- | ---: |
@@ -29,11 +41,9 @@ Cedar’s two visits account for 6 issues. The missing visits could add anywhere
 | Equal | `(0, 2)`, `(1, 1)`, `(2, 0)` | 3/49 |
 | Above | Any pair with a sum of 3 or more | 43/49 |
 
-These are counts of possible scenarios. I haven’t assigned a probability to any pair, so the table can’t tell us how likely Cedar is to rank higher.
+The fractions count scenarios. The example assigns no probabilities to the pairs.
 
-## Reproduce the comparison
-
-The [unit tests](test_inspection.py) cover missed visits, observed zeros, a street with no completed visits, and all 49 combinations. Both files use the Python 3.10+ standard library.
+The [tests](test_inspection.py) cover the bounds, zero counts, missed visits, and all 49 combinations. Both files use the Python 3.10+ standard library.
 
 ```sh
 python inspection.py
@@ -46,3 +56,5 @@ Cedar   2/4        3.00          [1.50, 4.50]
 Elm     4/4        2.00          [2.00, 2.00]
 Cedar vs Elm: {'below': 3, 'equal': 3, 'above': 43}
 ```
+
+</details>
